@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FPL Edge — Fantasy Premier League Stats</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#0d0f14;--bg1:#151820;--bg2:#1a1d26;--bg3:#1f2330;
+  --b:#2a2d3a;--t1:#e8eaf0;--t2:#8b9cb6;--t3:#5a6380;
+  --pu:#7c3aed;--pul:#9d66ff;--gr:#00ff85;--yw:#fbbf24;--rd:#ef4444;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg0);color:var(--t1);min-height:100vh}
+.hdr{background:linear-gradient(135deg,#3d195b,#1a0a2e 50%,#0d1117);border-bottom:1px solid var(--b);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--pu),var(--pul));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.logo-name{font-size:18px;font-weight:800}
+.logo-sub{font-size:11px;color:var(--pul)}
+.hdr-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gw-badge{background:var(--pu);color:#fff;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700}
+.deadline{background:var(--bg2);border:1px solid var(--b);padding:4px 12px;border-radius:20px;font-size:12px;color:var(--yw)}
+.live-dot{width:7px;height:7px;background:var(--gr);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.btn{background:var(--pu);color:#fff;border:none;padding:5px 13px;border-radius:7px;font-size:12px;cursor:pointer;font-weight:600;transition:.15s}
+.btn:hover{background:var(--pul)}
+.nav{background:var(--bg1);border-bottom:1px solid var(--b);padding:0 20px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;position:sticky;top:61px;z-index:99}
+.nav::-webkit-scrollbar{display:none}
+.nav-btn{background:none;border:none;color:var(--t2);padding:12px 14px;font-size:13px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:.15s;font-weight:500}
+.nav-btn:hover{color:var(--t1)}
+.nav-btn.active{color:var(--pul);border-bottom-color:var(--pul);font-weight:700}
+.main{max-width:1400px;margin:0 auto;padding:20px}
+.section{display:none}
+.section.active{display:block}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:18px}
+.stat-card{background:var(--bg2);border:1px solid var(--b);border-radius:12px;padding:16px;text-align:center}
+.stat-val{font-size:24px;font-weight:800;color:var(--gr)}
+.stat-lbl{font-size:11px;color:var(--t2);margin-top:4px}
+.card{background:var(--bg2);border:1px solid var(--b);border-radius:12px;padding:18px;margin-bottom:16px}
+.card-title{font-size:15px;font-weight:700;margin-bottom:14px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px}
+.pcrd{background:var(--bg3);border:1px solid var(--b);border-radius:10px;padding:12px;transition:.15s}
+.pcrd:hover{border-color:var(--pu)}
+.p-name{font-size:14px;font-weight:700;margin:4px 0 2px}
+.p-team{font-size:11px;color:var(--t2);margin-bottom:8px}
+.p-stats{display:flex;gap:12px}
+.ps-val{font-size:15px;font-weight:700}
+.ps-lbl{font-size:10px;color:var(--t3)}
+.tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--b)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:var(--bg1)}
+th{padding:9px 11px;text-align:left;color:var(--t2);font-weight:600;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--b);user-select:none;transition:.1s}
+th:hover{color:var(--t1)}
+th.sa::after{content:' ▲';font-size:9px;color:var(--gr)}
+th.sd::after{content:' ▼';font-size:9px;color:var(--gr)}
+td{padding:9px 11px;border-bottom:1px solid var(--b);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg3)}
+.pb{padding:2px 7px;border-radius:5px;font-size:11px;font-weight:700}
+.pb-GK{background:#f59e0b20;color:#f59e0b}
+.pb-DEF{background:#10b98120;color:#10b981}
+.pb-MID{background:#3b82f620;color:#3b82f6}
+.pb-FWD{background:#ef444420;color:#ef4444}
+.filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.fb{background:var(--bg3);border:1px solid var(--b);color:var(--t2);padding:5px 13px;border-radius:7px;font-size:12px;cursor:pointer;font-weight:600;transition:.15s}
+.fb:hover,.fb.active{background:var(--pu);color:#fff;border-color:var(--pu)}
+.sb{background:var(--bg3);border:1px solid var(--b);color:var(--t1);padding:5px 10px;border-radius:7px;font-size:12px;cursor:pointer;outline:none}
+.sb:focus{border-color:var(--pu)}
+.srch{background:var(--bg3);border:1px solid var(--b);color:var(--t1);padding:5px 11px;border-radius:7px;font-size:13px;outline:none;min-width:150px}
+.srch:focus{border-color:var(--pu)}
+.fp{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;min-width:48px;text-align:center}
+.d1,.d2{background:#00ff8520;color:var(--gr)}
+.d3{background:#fbbf2420;color:var(--yw)}
+.d4{background:#ef444420;color:var(--rd)}
+.d5{background:#ff2d2d20;color:#ff6b6b}
+.dn{background:var(--bg3);color:var(--t3)}
+.xr{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--b)}
+.xr:last-child{border-bottom:none}
+.xr-name{font-weight:600;font-size:13px}
+.xr-sub{font-size:11px;color:var(--t2);margin-top:1px}
+.xin{font-size:14px;font-weight:700;color:var(--gr)}
+.xout{font-size:14px;font-weight:700;color:var(--rd)}
+.rank{width:26px;height:26px;background:var(--pu);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.loading-wrap{text-align:center;padding:80px 20px}
+.spinner{width:44px;height:44px;border:4px solid var(--b);border-top-color:var(--pu);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{color:var(--t2);font-size:14px}
+.error-wrap{text-align:center;padding:40px 20px;display:none}
+.error-icon{font-size:40px;margin-bottom:10px}
+.error-title{font-size:20px;font-weight:700;margin-bottom:8px;color:var(--rd)}
+.error-msg{color:var(--t2);font-size:14px;max-width:500px;margin:0 auto 16px;line-height:1.6}
+pre.code{background:var(--bg1);border:1px solid var(--b);border-radius:8px;padding:14px;text-align:left;font-size:12px;color:var(--gr);overflow-x:auto;line-height:1.7}
+@media(max-width:640px){
+  .main{padding:12px}
+  .hdr{padding:10px 12px}
+  .stats-row{grid-template-columns:1fr 1fr}
+  #xfer-grid{grid-template-columns:1fr !important}
+  .card{padding:14px}
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="logo">
+    <div class="logo-icon">⚽</div>
+    <div>
+      <div class="logo-name">FPL Edge</div>
+      <div class="logo-sub">Fantasy Premier League Stats</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div class="live-dot"></div>
+    <div class="gw-badge">GW <strong id="hdr-gw">—</strong></div>
+    <div class="deadline" id="countdown">Loading...</div>
+    <button class="btn" onclick="loadData(true)">↺ Refresh</button>
+  </div>
+</header>
+
+<nav class="nav">
+  <button class="nav-btn active" data-sec="dashboard" onclick="showSection(this)">📊 Dashboard</button>
+  <button class="nav-btn" data-sec="players"   onclick="showSection(this)">👤 Players</button>
+  <button class="nav-btn" data-sec="captain"   onclick="showSection(this)">© Captains</button>
+  <button class="nav-btn" data-sec="diffs"     onclick="showSection(this)">🎯 Differentials</button>
+  <button class="nav-btn" data-sec="value"     onclick="showSection(this)">💰 Value</button>
+  <button class="nav-btn" data-sec="fixtures"  onclick="showSection(this)">📅 Fixtures</button>
+  <button class="nav-btn" data-sec="transfers" onclick="showSection(this)">🔄 Transfers</button>
+</nav>
+
+<main class="main">
+
+  <!-- Loading state -->
+  <div id="loading" class="loading-wrap">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-text">Fetching FPL data...</div>
+  </div>
+
+  <!-- Error state -->
+  <div id="error-wrap" class="error-wrap">
+    <div class="error-icon">⚠️</div>
+    <div class="error-title">Unable to Load Data</div>
+    <div class="error-msg" id="err-msg">The FPL API blocks direct browser requests (CORS).</div>
+    <button class="btn" style="padding:8px 20px;font-size:14px;margin-bottom:18px" onclick="loadData(true,true)">↺ Try CORS Proxy</button>
+    <details style="text-align:left;max-width:520px;margin:0 auto;background:var(--bg2);border:1px solid var(--b);border-radius:10px;padding:16px">
+      <summary style="cursor:pointer;font-weight:700;font-size:13px;margin-bottom:10px">🖥 Run Locally (No CORS)</summary>
+      <pre class="code"># Python 3
+python3 -m http.server 8080
+# → open http://localhost:8080
+
+# Node / npx
+npx serve .
+# → open http://localhost:3000
+
+# Chrome (dev only — disables security)
+open -a "Google Chrome" --args --disable-web-security \
+  --user-data-dir=/tmp/fpl-dev</pre>
+    </details>
+  </div>
+
+  <!-- Content (hidden until loaded) -->
+  <div id="content" style="display:none">
+
+    <!-- DASHBOARD -->
+    <section id="sec-dashboard" class="section active">
+      <div id="dash-stats" class="stats-row"></div>
+      <div class="card">
+        <div class="card-title">🏆 Top Performers This Season</div>
+        <div id="dash-top" class="card-grid"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔥 In-Form Players</div>
+        <div id="dash-form" class="card-grid"></div>
+      </div>
+    </section>
+
+    <!-- PLAYERS -->
+    <section id="sec-players" class="section">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+          <div style="font-size:16px;font-weight:800">Player Rankings</div>
+          <span id="plr-count" style="color:var(--t2);font-size:13px"></span>
+        </div>
+        <div class="filters">
+          <button class="fb active" onclick="setPF(0,this)">All</button>
+          <button class="fb" onclick="setPF(1,this)">GK</button>
+          <button class="fb" onclick="setPF(2,this)">DEF</button>
+          <button class="fb" onclick="setPF(3,this)">MID</button>
+          <button class="fb" onclick="setPF(4,this)">FWD</button>
+          <select class="sb" id="team-sel" onchange="setTF(+this.value)">
+            <option value="0">All Teams</option>
+          </select>
+          <input class="srch" id="srch" placeholder="Search player..." oninput="setQ(this.value)">
+        </div>
+        <div class="tbl-wrap" id="plr-tbl"></div>
+      </div>
+    </section>
+
+    <!-- CAPTAINS -->
+    <section id="sec-captain" class="section">
+      <div class="card">
+        <div class="card-title">© Top Captain Picks</div>
+        <div style="color:var(--t2);font-size:12px;margin-bottom:16px">Scored on: Form × 3 + Total Pts × 0.1 + (6 − Fixture Difficulty) × 2 + ICT × 0.15</div>
+        <div id="cap-list"></div>
+      </div>
+    </section>
+
+    <!-- DIFFERENTIALS -->
+    <section id="sec-diffs" class="section">
+      <div class="card">
+        <div class="card-title">🎯 Differentials
+          <span style="color:var(--t2);font-size:12px;font-weight:400">— under 10% ownership, high form or xG</span>
+        </div>
+        <div id="diff-grid" class="card-grid"></div>
+      </div>
+    </section>
+
+    <!-- VALUE -->
+    <section id="sec-value" class="section">
+      <div class="card">
+        <div class="card-title">💰 Best Value Picks — Points per £M</div>
+        <div id="val-list"></div>
+      </div>
+    </section>
+
+    <!-- FIXTURES -->
+    <section id="sec-fixtures" class="section">
+      <div class="card">
+        <div class="card-title">📅 Fixture Difficulty — Next 5 Games</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;font-size:12px;align-items:center">
+          <span class="fp d2">Easy (1-2)</span>
+          <span class="fp d3">Medium (3)</span>
+          <span class="fp d4">Hard (4)</span>
+          <span class="fp d5">Very Hard (5)</span>
+        </div>
+        <div class="tbl-wrap" id="fix-tbl"></div>
+      </div>
+    </section>
+
+    <!-- TRANSFERS -->
+    <section id="sec-transfers" class="section">
+      <div id="xfer-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card">
+          <div class="card-title">📈 Most Transferred In</div>
+          <div id="xfer-in"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📉 Most Transferred Out</div>
+          <div id="xfer-out"></div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /content -->
+</main>
+
+<script>
+// ============================================================
+// CONFIG & STATE
+// ============================================================
+const PROXY = 'https://corsproxy.io/?';
+const BASE  = 'https://fantasy.premierleague.com/api/';
+let D = {};
+let sCol = 'total_points', sAsc = false;
+let fPos = 0, fTeam = 0, fQ = '';
+
+// ============================================================
+// FETCH
+// ============================================================
+async function fpl(path, proxy = false) {
+  const url = BASE + path;
+  const target = proxy ? PROXY + encodeURIComponent(url) : url;
+  const r = await fetch(target, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+async function loadData(refresh = false, proxy = false) {
+  setState('loading', proxy ? 'Trying CORS proxy…' : 'Fetching FPL data…');
+  try {
+    const [bs, fx] = await Promise.all([
+      fpl('bootstrap-static/', proxy),
+      fpl('fixtures/', proxy)
+    ]);
+
+    // Teams map
+    D.teams = {};
+    bs.teams.forEach(t => D.teams[t.id] = t);
+
+    D.posMap = { 1: 'GK', 2: 'DEF', 3: 'MID', 4: 'FWD' };
+    D.rawFx  = fx;
+
+    // Current / next GW
+    const ev = bs.events;
+    D.gw = ev.find(e => e.is_current) || ev.find(e => e.is_next) || ev[ev.length - 1];
+
+    // Enrich players
+    D.players = bs.elements.map(p => ({
+      ...p,
+      team_name : D.teams[p.team]?.short_name || '?',
+      pos       : D.posMap[p.element_type] || '?',
+      price     : +(p.now_cost / 10).toFixed(1),
+      ppm       : p.now_cost > 0 ? +(p.total_points / (p.now_cost / 10)).toFixed(2) : 0,
+      frm       : +parseFloat(p.form || 0),
+      ict       : +parseFloat(p.ict_index || 0),
+      xg        : +parseFloat(p.expected_goals || 0).toFixed(2),
+      xa        : +parseFloat(p.expected_assists || 0).toFixed(2),
+      own       : +parseFloat(p.selected_by_percent || 0),
+      tin       : p.transfers_in_event  || 0,
+      tout      : p.transfers_out_event || 0,
+    }));
+
+    // Populate team dropdown
+    const sel = document.getElementById('team-sel');
+    sel.innerHTML = '<option value="0">All Teams</option>' +
+      bs.teams
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(t => `<option value="${t.id}">${t.name}</option>`)
+        .join('');
+
+    setState('loaded');
+    renderAll();
+  } catch (e) {
+    if (!proxy) {
+      setState('loading', 'Direct request blocked — retrying via CORS proxy…');
+      loadData(false, true);
+    } else {
+      setState('error', `Both direct and proxy requests failed (${e.message}). Run the site locally for best results.`);
+    }
+  }
+}
+
+function setState(s, msg = '') {
+  document.getElementById('loading').style.display    = s === 'loading' ? 'block' : 'none';
+  document.getElementById('error-wrap').style.display = s === 'error'   ? 'block' : 'none';
+  document.getElementById('content').style.display    = s === 'loaded'  ? 'block' : 'none';
+  if (msg && s === 'loading') document.getElementById('loading-text').textContent = msg;
+  if (msg && s === 'error')   document.getElementById('err-msg').textContent      = msg;
+}
+
+// ============================================================
+// RENDER ALL
+// ============================================================
+function renderAll() {
+  renderDashboard();
+  renderPlayers();
+  renderCaptains();
+  renderDiffs();
+  renderValue();
+  renderFixtures();
+  renderTransfers();
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function pb(pos) {
+  return `<span class="pb pb-${pos}">${pos}</span>`;
+}
+
+function mkCard(p, hl) {
+  const stats = hl === 'form'
+    ? [{ l: 'Form', v: p.frm, c: 'var(--gr)' }, { l: 'Pts', v: p.total_points }, { l: '£', v: p.price }]
+    : [{ l: 'Pts',  v: p.total_points, c: 'var(--gr)' }, { l: 'Form', v: p.frm }, { l: '£', v: p.price }];
+  return `<div class="pcrd">
+    ${pb(p.pos)}
+    <div class="p-name">${p.web_name}</div>
+    <div class="p-team">${D.teams[p.team]?.name || p.team_name}</div>
+    <div class="p-stats">
+      ${stats.map(s => `<div><div class="ps-val"${s.c ? ` style="color:${s.c}"` : ''}>${s.v}</div><div class="ps-lbl">${s.l}</div></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  if (!D.gw) return;
+  document.getElementById('hdr-gw').textContent = D.gw.id;
+  startCountdown(D.gw.deadline_time);
+
+  const avail = D.players.filter(p => p.status === 'a').length;
+  const top   = [...D.players].sort((a, b) => b.total_points - a.total_points)[0];
+  const fm    = [...D.players].sort((a, b) => b.frm - a.frm)[0];
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${D.gw.id}</div><div class="stat-lbl">Current Gameweek</div></div>
+    <div class="stat-card"><div class="stat-val">${avail}</div><div class="stat-lbl">Fit Players</div></div>
+    <div class="stat-card"><div class="stat-val">${D.gw.average_entry_score || '—'}</div><div class="stat-lbl">GW Avg Score</div></div>
+    <div class="stat-card"><div class="stat-val">${D.gw.highest_score || '—'}</div><div class="stat-lbl">GW Top Score</div></div>
+    <div class="stat-card"><div class="stat-val">${top?.total_points || '—'}</div><div class="stat-lbl">Season High (${top?.web_name || ''})</div></div>
+    <div class="stat-card"><div class="stat-val">${fm?.frm || '—'}</div><div class="stat-lbl">Best Form (${fm?.web_name || ''})</div></div>`;
+
+  document.getElementById('dash-top').innerHTML =
+    [...D.players].sort((a, b) => b.total_points - a.total_points).slice(0, 6).map(p => mkCard(p, 'pts')).join('');
+  document.getElementById('dash-form').innerHTML =
+    [...D.players].sort((a, b) => b.frm - a.frm).slice(0, 6).map(p => mkCard(p, 'form')).join('');
+}
+
+// ============================================================
+// PLAYERS TABLE
+// ============================================================
+const COLS = [
+  ['web_name',     'Player'],
+  ['pos',          'Pos'],
+  ['team_name',    'Team'],
+  ['price',        '£'],
+  ['total_points', 'Pts'],
+  ['frm',          'Form'],
+  ['ict',          'ICT'],
+  ['xg',           'xG'],
+  ['xa',           'xA'],
+  ['goals_scored', 'G'],
+  ['assists',      'A'],
+  ['bonus',        'Bon'],
+  ['minutes',      'Mins'],
+  ['own',          'Own%'],
+  ['ppm',          'Pts/£M'],
+];
+
+function renderPlayers() {
+  const filtered = D.players.filter(p => {
+    if (fPos  && p.element_type !== fPos)  return false;
+    if (fTeam && p.team !== fTeam)          return false;
+    if (fQ    && !p.web_name.toLowerCase().includes(fQ) &&
+                 !(D.teams[p.team]?.name?.toLowerCase().includes(fQ))) return false;
+    return true;
+  });
+
+  const sorted = [...filtered].sort((a, b) => {
+    const av = a[sCol], bv = b[sCol];
+    if (typeof av === 'string') return sAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+    return sAsc ? av - bv : bv - av;
+  });
+
+  document.getElementById('plr-count').textContent = `${sorted.length} players`;
+
+  const hdr = COLS.map(([k, l]) => {
+    const cls = sCol === k ? (sAsc ? 'sa' : 'sd') : '';
+    return `<th class="${cls}" onclick="setSort('${k}')">${l}</th>`;
+  }).join('');
+
+  const rows = sorted.slice(0, 300).map(p => `<tr>
+    <td><strong>${p.web_name}</strong></td>
+    <td>${pb(p.pos)}</td>
+    <td>${p.team_name}</td>
+    <td>£${p.price}</td>
+    <td><strong style="color:var(--gr)">${p.total_points}</strong></td>
+    <td>${p.frm}</td>
+    <td>${p.ict}</td>
+    <td>${p.xg}</td>
+    <td>${p.xa}</td>
+    <td>${p.goals_scored}</td>
+    <td>${p.assists}</td>
+    <td>${p.bonus}</td>
+    <td>${p.minutes}</td>
+    <td>${p.own}%</td>
+    <td style="color:var(--gr);font-weight:700">${p.ppm}</td>
+  </tr>`).join('');
+
+  document.getElementById('plr-tbl').innerHTML =
+    `<table><thead><tr>${hdr}</tr></thead><tbody>${rows || '<tr><td colspan="15" style="text-align:center;color:var(--t3);padding:30px">No players match filters</td></tr>'}</tbody></table>`;
+}
+
+// ============================================================
+// CAPTAINS
+// ============================================================
+function renderCaptains() {
+  const gwFx   = D.rawFx.filter(f => f.event === D.gw?.id);
+  const tDiff  = {};
+  gwFx.forEach(f => { tDiff[f.team_h] = f.team_h_difficulty; tDiff[f.team_a] = f.team_a_difficulty; });
+
+  const picks = [...D.players]
+    .filter(p => p.minutes > 180)
+    .map(p => {
+      const d  = tDiff[p.team] || 3;
+      const cs = +(p.frm * 3 + p.total_points * 0.1 + (6 - d) * 2 + p.ict * 0.15).toFixed(1);
+      return { ...p, cs, nd: d };
+    })
+    .sort((a, b) => b.cs - a.cs)
+    .slice(0, 5);
+
+  if (!picks.length) {
+    document.getElementById('cap-list').innerHTML = '<div style="color:var(--t3);padding:20px">No data yet — check back when the season starts.</div>';
+    return;
+  }
+
+  document.getElementById('cap-list').innerHTML = picks.map((p, i) => `
+    <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:${i < 4 ? '1px solid var(--b)' : 'none'}">
+      <div class="rank">${i + 1}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:14px">${p.web_name} ${pb(p.pos)}</div>
+        <div style="font-size:11px;color:var(--t2);margin-top:2px">${D.teams[p.team]?.name || p.team_name} · £${p.price}m · ${p.own}% owned</div>
+      </div>
+      <div style="text-align:center;min-width:44px"><div style="font-size:18px;font-weight:800;color:var(--gr)">${p.cs}</div><div style="font-size:10px;color:var(--t3)">Score</div></div>
+      <div style="text-align:center;min-width:40px"><div style="font-size:15px;font-weight:700">${p.frm}</div><div style="font-size:10px;color:var(--t3)">Form</div></div>
+      <div style="text-align:center;min-width:44px"><span class="fp d${p.nd}">${p.nd}</span><div style="font-size:10px;color:var(--t3);margin-top:2px">Diff</div></div>
+      <div style="text-align:center;min-width:40px"><div style="font-size:15px;font-weight:700">${p.total_points}</div><div style="font-size:10px;color:var(--t3)">Pts</div></div>
+    </div>`).join('');
+}
+
+// ============================================================
+// DIFFERENTIALS
+// ============================================================
+function renderDiffs() {
+  const diffs = [...D.players]
+    .filter(p => p.own < 10 && (p.frm >= 4 || p.xg >= 1.5 || p.total_points >= 50) && p.minutes > 90)
+    .sort((a, b) => (b.frm + b.xg * 2) - (a.frm + a.xg * 2))
+    .slice(0, 12);
+
+  document.getElementById('diff-grid').innerHTML = diffs.length
+    ? diffs.map(p => `<div class="pcrd">
+        ${pb(p.pos)}
+        <div class="p-name">${p.web_name}</div>
+        <div class="p-team">${D.teams[p.team]?.name || p.team_name}</div>
+        <div class="p-stats">
+          <div><div class="ps-val" style="color:var(--yw)">${p.own}%</div><div class="ps-lbl">Own</div></div>
+          <div><div class="ps-val" style="color:var(--gr)">${p.frm}</div><div class="ps-lbl">Form</div></div>
+          <div><div class="ps-val">${p.xg}</div><div class="ps-lbl">xG</div></div>
+          <div><div class="ps-val">${p.total_points}</div><div class="ps-lbl">Pts</div></div>
+        </div>
+      </div>`).join('')
+    : '<div style="color:var(--t3);padding:20px">No differentials match current criteria — try early in the season.</div>';
+}
+
+// ============================================================
+// VALUE PICKS
+// ============================================================
+function renderValue() {
+  const html = ['GK', 'DEF', 'MID', 'FWD'].map(pos => {
+    const top = [...D.players]
+      .filter(p => p.pos === pos && p.minutes > 180 && p.ppm > 0)
+      .sort((a, b) => b.ppm - a.ppm)
+      .slice(0, 5);
+    return `<div>
+      <div style="font-size:13px;font-weight:700;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--b)">${pb(pos)} ${pos}</div>
+      ${top.map(p => `<div class="xr">
+        <div>
+          <div class="xr-name">${p.web_name}</div>
+          <div class="xr-sub">${D.teams[p.team]?.name || p.team_name} · £${p.price}m · ${p.total_points} pts</div>
+        </div>
+        <div style="text-align:right">
+          <div class="xin">${p.ppm}</div>
+          <div style="font-size:10px;color:var(--t3)">pts/£M</div>
+        </div>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+
+  document.getElementById('val-list').innerHTML =
+    `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px">${html}</div>`;
+}
+
+// ============================================================
+// FIXTURE DIFFICULTY
+// ============================================================
+function renderFixtures() {
+  const upcoming = D.rawFx.filter(f => !f.finished);
+  const tf = {};
+  Object.keys(D.teams).forEach(id => (tf[id] = []));
+
+  upcoming.forEach(f => {
+    if (tf[f.team_h] && tf[f.team_h].length < 5)
+      tf[f.team_h].push({ o: D.teams[f.team_a]?.short_name || '?', d: f.team_h_difficulty, h: true });
+    if (tf[f.team_a] && tf[f.team_a].length < 5)
+      tf[f.team_a].push({ o: D.teams[f.team_h]?.short_name || '?', d: f.team_a_difficulty, h: false });
+  });
+
+  const rows = Object.entries(tf)
+    .map(([id, fxs]) => ({ t: D.teams[id], fxs, avg: fxs.length ? fxs.reduce((s, f) => s + f.d, 0) / fxs.length : 5 }))
+    .filter(r => r.t)
+    .sort((a, b) => a.avg - b.avg);
+
+  const hd = `<tr><th>Team</th><th>GW+1</th><th>GW+2</th><th>GW+3</th><th>GW+4</th><th>GW+5</th><th>Avg</th></tr>`;
+  const bd = rows.map(r => `<tr>
+    <td><strong>${r.t.short_name}</strong> <span style="color:var(--t3);font-size:11px">${r.t.name}</span></td>
+    ${[0, 1, 2, 3, 4].map(i => r.fxs[i]
+      ? `<td><span class="fp d${r.fxs[i].d}">${r.fxs[i].o} ${r.fxs[i].h ? 'H' : 'A'}</span></td>`
+      : `<td><span class="fp dn">—</span></td>`).join('')}
+    <td><span class="fp ${r.avg <= 2.5 ? 'd2' : r.avg <= 3.5 ? 'd3' : 'd4'}">${r.avg.toFixed(1)}</span></td>
+  </tr>`).join('');
+
+  document.getElementById('fix-tbl').innerHTML =
+    `<table><thead>${hd}</thead><tbody>${bd}</tbody></table>`;
+}
+
+// ============================================================
+// TRANSFERS
+// ============================================================
+function renderTransfers() {
+  const mkList = (arr, cls) => arr.map(p => `
+    <div class="xr">
+      <div>
+        <div class="xr-name">${p.web_name} ${pb(p.pos)}</div>
+        <div class="xr-sub">${D.teams[p.team]?.name || p.team_name} · £${p.price}m</div>
+      </div>
+      <div class="${cls}">${cls === 'xin' ? '+' : '−'}${(cls === 'xin' ? p.tin : p.tout).toLocaleString()}</div>
+    </div>`).join('');
+
+  document.getElementById('xfer-in').innerHTML =
+    mkList([...D.players].sort((a, b) => b.tin  - a.tin).slice(0, 10), 'xin');
+  document.getElementById('xfer-out').innerHTML =
+    mkList([...D.players].sort((a, b) => b.tout - a.tout).slice(0, 10), 'xout');
+}
+
+// ============================================================
+// UI CONTROLS
+// ============================================================
+function showSection(btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sec-' + btn.dataset.sec).classList.add('active');
+}
+
+function setSort(col) {
+  sCol === col ? (sAsc = !sAsc) : (sCol = col, sAsc = false);
+  renderPlayers();
+}
+
+function setPF(p, btn) {
+  fPos = p;
+  document.querySelectorAll('.fb').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPlayers();
+}
+
+function setTF(v)  { fTeam = v; renderPlayers(); }
+function setQ(v)   { fQ = v.toLowerCase(); renderPlayers(); }
+
+// ============================================================
+// COUNTDOWN
+// ============================================================
+function startCountdown(dl) {
+  const el = document.getElementById('countdown');
+  if (!dl) { el.textContent = '—'; return; }
+  const tick = () => {
+    const diff = new Date(dl) - Date.now();
+    if (diff <= 0) { el.textContent = '⏱ Deadline passed'; return; }
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    el.textContent = d > 0 ? `⏱ ${d}d ${h}h to DL` : `⏱ ${h}h ${m}m to DL`;
+  };
+  tick();
+  setInterval(tick, 60000);
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+loadData();
+</script>
+</body>
+</html>
